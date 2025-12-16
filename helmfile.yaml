@@ -1,0 +1,81 @@
+repositories:
+  - name: stable
+    url: https://charts.helm.sh/stable
+
+releases:
+  - name: muffin-currency
+    namespace: muffin
+    createNamespace: true
+    chart: ./muffin-currency
+    values:
+      - ./muffin-currency/values.yaml
+    hooks:
+      - events: ["presync"]
+        showlogs: true
+        command: "/bin/sh"
+        args:
+          - "-c"
+          - |
+            echo "Starting muffin-currency deployment..."
+            echo "Checking Docker PostgreSQL status..."
+            docker ps | grep muffin-postgres || echo "PostgreSQL container not running!"
+      - events: ["postsync"]
+        showlogs: true
+        command: "/bin/sh"
+        args:
+          - "-c"
+          - |
+            echo "muffin-currency deployed successfully"
+            kubectl wait --for=condition=ready pod -l app=muffin-currency -n muffin --timeout=120s
+
+  - name: muffin-wallet
+    namespace: muffin
+    chart: ./muffin-wallet
+    values:
+      - ./muffin-wallet/values.yaml
+    needs:
+      - muffin-currency
+    hooks:
+      - events: ["presync"]
+        showlogs: true
+        command: "/bin/sh"
+        args:
+          - "-c"
+          - |
+            echo "Verifying muffin-currency service..."
+            kubectl get svc muffin-currency -n muffin || echo "muffin-currency service not found"
+      - events: ["postsync"]
+        showlogs: true
+        command: "/bin/sh"
+        args:
+          - "-c"
+          - |
+            echo "muffin-wallet deployed successfully"
+            kubectl wait --for=condition=ready pod -l app=muffin-wallet -n muffin --timeout=180s
+            echo "Deployment status:"
+            kubectl get pods -n muffin -l app=muffin-wallet
+
+  - name: istio-configs
+    namespace: muffin
+    chart: ./istio-configs
+    values:
+      - ./istio-configs/values.yaml
+    needs:
+      - muffin-wallet
+      - muffin-currency
+    hooks:
+      - events: ["postsync"]
+        showlogs: true
+        command: "/bin/sh"
+        args:
+          - "-c"
+          - |
+            echo "Istio configs applied successfully"
+            kubectl get gateway,virtualservice,destinationrule -n muffin
+
+helmDefaults:
+  wait: true
+  timeout: 300
+  recreatePods: false
+  force: false
+  atomic: true

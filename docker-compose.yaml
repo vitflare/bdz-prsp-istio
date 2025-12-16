@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: muffin-postgres
+    environment:
+      POSTGRES_DB: muffin_wallet
+      POSTGRES_USER: muffin-wallet
+      POSTGRES_PASSWORD: muffin-wallet
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - muffin-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U muffin-wallet -d muffin_wallet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  muffin-network:
+    driver: bridge

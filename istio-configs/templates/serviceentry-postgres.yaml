@@ -1,0 +1,14 @@
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: postgres-external
+  namespace: {{ .Values.wallet.namespace }}
+spec:
+  hosts:
+  - {{ .Values.postgres.host }}
+  ports:
+  - number: {{ .Values.postgres.port }}
+    name: tcp-postgres
+    protocol: TCP       
+  location: MESH_EXTERNAL   # the service is located outside the mesh (external)
+  resolution: DNS           # resolve address via DNS

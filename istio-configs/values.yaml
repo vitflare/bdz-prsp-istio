@@ -1,0 +1,15 @@
+gateway:
+  name: muffin-gateway
+  host: muffin-wallet.com
+
+wallet:
+  name: muffin-wallet
+  namespace: muffin
+
+currency:
+  name: muffin-currency
+  namespace: muffin
+
+postgres:
+  host: host.minikube.internal
+  port: 5432

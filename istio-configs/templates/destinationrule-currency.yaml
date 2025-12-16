@@ -1,0 +1,22 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: {{ .Values.currency.name }}-dr
+  namespace: {{ .Values.currency.namespace }}
+spec:
+  host: {{ .Values.currency.name }}
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50  # max 50 TCP connections simultaneously
+      http:
+        http1MaxPendingRequests: 30
+        http2MaxRequests: 50
+        maxRequestsPerConnection: 2   # max 2 requests per connection (then reopen)
+    outlierDetection:                 # Circuit Breaker
+      consecutiveErrors: 3            # after 3 failed connections..
+      interval: 20s                   # check every 20s
+      baseEjectionTime: 20s           # exclude the pod from balancing for 20 seconds
+      maxEjectionPercent: 50          # only 50% pods could be excluded
+    tls:
+      mode: ISTIO_MUTUAL

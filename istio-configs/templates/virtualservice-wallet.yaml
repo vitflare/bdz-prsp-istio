@@ -1,0 +1,24 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: {{ .Values.wallet.name }}-vs
+  namespace: {{ .Values.wallet.namespace }}
+spec:
+  hosts:
+  - "{{ .Values.gateway.host }}"              # muffin-wallet.com (external domain)
+  gateways:
+  - {{ .Values.gateway.name }}                # linked to Gateway muffin-gateway
+  http:
+  - match:                                    # routing condition
+    - uri:
+        prefix: /                             # all queries starting with / (i.e. all)
+    route:
+    - destination:
+        host: {{ .Values.wallet.name }}
+        port:
+          number: 80
+    timeout: 30s                              # total request timeout is 30 seconds
+    retries:
+      attempts: 3
+      perTryTimeout: 10s                      # each attempt no longer than 10 seconds
+      retryOn: 5xx

@@ -1,0 +1,19 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: {{ .Values.currency.name }}-vs
+  namespace: {{ .Values.currency.namespace }}
+spec:
+  hosts:
+  - {{ .Values.currency.name }}              # muffin-currency (internal DNS name of the service)
+  http:                                      # default route
+  - route:
+    - destination:
+        host: {{ .Values.currency.name }}
+        port:
+          number: 8083
+    timeout: 15s                             # total request timeout is 15 seconds
+    retries:
+      attempts: 2
+      perTryTimeout: 5s                      # each attempt no longer than 5 seconds
+      retryOn: 5xx,reset,connect-failure

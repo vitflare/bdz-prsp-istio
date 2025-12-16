@@ -1,0 +1,23 @@
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: {{ .Values.wallet.name }}-dr
+  namespace: {{ .Values.wallet.namespace }}
+spec:
+  host: {{ .Values.wallet.name }}
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100   # max 100 TCP connections simultaneously
+      http:
+        http1MaxPendingRequests: 50
+        http2MaxRequests: 100
+        maxRequestsPerConnection: 2   # max 2 requests per connection (then reopen)
+    outlierDetection:                 # Circuit Breaker
+      consecutiveErrors: 5            # after 5 failed connections..
+      interval: 30s                   # check every 30s
+      baseEjectionTime: 30s           # exclude the pod from balancing for 20 seconds
+      maxEjectionPercent: 50          # only 50% pods could be excluded
+      minHealthPercent: 40            # at least 40% of pods must be healthy.
+    tls:
+      mode: ISTIO_MUTUAL

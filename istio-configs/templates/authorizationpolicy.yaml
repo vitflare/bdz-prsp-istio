@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.wallet.name }}-sa
+  namespace: {{ .Values.wallet.namespace }}
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.currency.name }}-allow-wallet
+  namespace: {{ .Values.currency.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Values.currency.name }}  # use it for pods with this label only
+  action: ALLOW
+  rules:
+    - from:
+      - source:
+          principals:
+          # only pods connected to ServiceAccount muffin-wallet-sa in namespace muffin are allowed to make requests
+          - "cluster.local/ns/{{ .Values.wallet.namespace }}/sa/{{ .Values.wallet.name }}-sa"
+      to:
+      - operation:
+          methods: ["GET"]
+          paths: ["/rate*"]
